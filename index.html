@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Shiva's CBT Mock Arena</title>
+
+    <!-- PWA & Mobile App Meta (added without removing existing CBT v2 features) -->
+    <meta name="application-name" content="CBT Arena">
+    <meta name="theme-color" content="#3730a3">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CBT Arena">
+    <link rel="icon" id="app-icon-link" href="data:,">
+    <link rel="apple-touch-icon" id="apple-icon-link" href="data:,">
+    <link rel="manifest" id="pwa-manifest-link" href="data:,">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #eef2f7;
+            color: #1e293b;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .katex-display {
+            margin: 0.45rem 0 !important;
+            overflow-x: auto;
+            overflow-y: hidden;
+            text-align: left !important;
+        }
+        .katex { font-size: 1.06em; }
+
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            line-height: 1.05;
+            font-size: 0.9em;
+        }
+        .math-frac > .num { border-bottom: 1.5px solid currentColor; padding: 0 3px 1px 3px; display: block; }
+        .math-frac > .den { padding: 1px 3px 0 3px; display: block; }
+        .math-sqrt-wrap { display: inline-flex; align-items: baseline; }
+        .math-sqrt-rad { border-top: 1.5px solid currentColor; padding: 0 2px; margin-left: 1px; }
+
+        .pal-not-visited { background-color: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .pal-not-answered { background-color: #ef4444; color: #ffffff; border-radius: 6px 6px 14px 14px; border: 1px solid #dc2626; }
+        .pal-answered { background-color: #22c55e; color: #ffffff; border-radius: 14px 14px 6px 6px; border: 1px solid #16a34a; }
+        .pal-marked { background-color: #9333ea; color: #ffffff; border-radius: 50%; border: 1px solid #7e22ce; }
+        .pal-answered-marked { background-color: #9333ea; color: #ffffff; border-radius: 50%; border: 1px solid #7e22ce; box-shadow: 0 0 0 3px #22c55e; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div id="toast-box" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="modal-root"></div>
+
+    <header id="main-header" class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-blue-600 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+            <div onclick="navigateTo('dash')" class="flex items-center gap-3 cursor-pointer select-none">
+                <div class="w-10 h-10 rounded-full bg-white text-indigo-800 font-black text-xl grid place-items-center shadow-sm shrink-0">S</div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Shiva's CBT Mock Arena</h1>
+                    <p class="text-[11px] text-indigo-100">SSC &amp; Competitive Exam CBT Simulator</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="navigateTo('dash')" id="hdr-btn-dash" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">Dashboard</button>
+                <button onclick="navigateTo('bank')" id="hdr-btn-bank" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">Question Bank</button>
+                <div class="flex items-center gap-2 pl-2 border-l border-white/20">
+                    <div class="text-right leading-tight">
+                        <div class="text-xs sm:text-sm font-bold">Shiva</div>
+                        <div class="text-[10px] text-indigo-200">Candidate</div>
+                    </div>
+                    <div class="w-9 h-9 rounded-full bg-amber-400 text-indigo-950 font-extrabold text-xs grid place-items-center shadow-xs shrink-0">SH</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <main id="view-dash" class="max-w-6xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Namaste, Shiva &#128075;</h2>
+                    <p id="dash-stats-line" class="text-xs sm:text-sm text-slate-500 mt-0.5">0 Questions in 0 Topic Folders &bull; 0 Saved Tests</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('build')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition">&#9654; Build Test</button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                <button onclick="openUploadModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition">&#128228; Upload CSV / Excel</button>
+                <button onclick="openPasteModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition">&#128203; Paste text</button>
+                <button onclick="openQuestionFormModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition">&#10133; Add question</button>
+                <button onclick="navigateTo('build')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs sm:text-sm transition">&#128736; Build test</button>
+                <button onclick="downloadSampleCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition">&#128196; Sample CSV</button>
+                <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition">&#128190; Export JSON</button>
+                <button onclick="openImportJSONModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition">&#128229; Import JSON</button>
+            </div>
+        </section>
+
+        <section class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">&#128193; Topic Folders</h3>
+                <button onclick="navigateTo('bank')" class="text-xs font-semibold text-indigo-600 hover:underline">Open Full Question Bank &rarr;</button>
+            </div>
+            <div id="dash-folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">&#128338; Test History</h3>
+                <span class="text-xs text-slate-500">Auto-saved progress &amp; scorecards</span>
+            </div>
+            <div id="dash-history-list" class="bg-white rounded-2xl shadow-xs border border-slate-200/80 divide-y divide-slate-100 overflow-hidden"></div>
+        </section>
+    </main>
+
+    <!-- VIEW 2: QUESTION BANK -->
+    <main id="view-bank" class="hidden max-w-6xl mx-auto w-full px-4 py-6 flex-1 space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Question Bank</h2>
+                <p id="bank-count-label" class="text-xs text-slate-500">0 questions total</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openQuestionFormModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition">&#10133; Add Question</button>
+                <button onclick="openUploadModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition">&#128228; Upload CSV/Excel</button>
+                <button onclick="navigateTo('dash')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition">&larr; Dashboard</button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 space-y-3">
+            <div id="bank-folder-pills" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="bank-search-input" oninput="onBankSearch()" placeholder="Search question text, options, exam name or year..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm">
+                <button onclick="deleteSelectedFolder()" id="bank-del-folder-btn" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Delete Current Folder</button>
+            </div>
+        </div>
+
+        <div id="bank-questions-list" class="space-y-3"></div>
+        <div id="bank-pagination" class="flex items-center justify-center gap-3 py-2"></div>
+    </main>
+
+    <!-- VIEW 3: CUSTOM TEST BUILDER -->
+    <main id="view-build" class="hidden max-w-2xl mx-auto w-full px-4 py-6 flex-1">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Custom Mock Test Builder</h2>
+                    <p class="text-xs text-slate-500">Apne hisaab se test set aur timer configure karein</p>
+                </div>
+                <button onclick="navigateTo('dash')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">&larr; Back</button>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Topic Folder</label>
+                <select id="bld-folder" onchange="updateBuilderSummary()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:border-indigo-500 outline-none">
+                    <option value="ALL">All Topic Folders</option>
+                </select>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+                <label class="block text-xs font-bold text-slate-600 uppercase">Questions Selection</label>
+                <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input type="radio" name="bld-mode" value="all" checked onchange="toggleBuilderMode()" class="text-indigo-600">
+                    <span>All matching questions</span>
+                </label>
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <label class="flex items-center gap-2 font-medium cursor-pointer">
+                        <input type="radio" name="bld-mode" value="fixed" onchange="toggleBuilderMode()" class="text-indigo-600">
+                        <span>Fixed number:</span>
+                    </label>
+                    <input type="number" id="bld-fixed-num" min="1" value="100" oninput="selectBuilderRadio('fixed');updateBuilderSummary()" class="w-24 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-sm font-bold">
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" onclick="setFixedQuick(100)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 text-xs font-bold">100</button>
+                        <button type="button" onclick="setFixedQuick(250)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 text-xs font-bold">250</button>
+                        <button type="button" onclick="setFixedQuick(500)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 text-xs font-bold">500</button>
+                        <button type="button" onclick="setFixedQuick(1000)" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">1000</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <label class="flex items-center gap-2 font-medium cursor-pointer">
+                        <input type="radio" name="bld-mode" value="range" onchange="toggleBuilderMode()" class="text-indigo-600">
+                        <span>Range:</span>
+                    </label>
+                    <input type="number" id="bld-range-start" min="1" value="1" oninput="selectBuilderRadio('range');updateBuilderSummary()" class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-sm font-bold">
+                    <span>se</span>
+                    <input type="number" id="bld-range-end" min="1" value="250" oninput="selectBuilderRadio('range');updateBuilderSummary()" class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-sm font-bold">
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" onclick="setRangeQuick(1,250)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 text-xs font-semibold">1&ndash;250</button>
+                        <button type="button" onclick="setRangeQuick(251,500)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 text-xs font-semibold">251&ndash;500</button>
+                        <button type="button" onclick="setRangeQuick(1,1000)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 text-xs font-semibold">1&ndash;1000</button>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Test Title</label>
+                <input type="text" id="bld-title" value="SSC Mock Test 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:border-indigo-500 outline-none">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Minutes (Max 600)</label>
+                    <input type="number" id="bld-mins" min="1" max="600" value="60" oninput="updateBuilderSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold disabled:bg-slate-100 disabled:text-slate-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">Marks per Correct (+)</label>
+                    <input type="number" id="bld-pos" step="0.25" min="0" value="2" oninput="updateBuilderSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-rose-700 mb-1">Negative Marks (-)</label>
+                    <input type="number" id="bld-neg" step="0.25" min="0" value="0.5" oninput="updateBuilderSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+                <label class="flex items-center gap-2.5 text-sm font-semibold text-indigo-800 cursor-pointer select-none">
+                    <input type="checkbox" id="bld-unlimited" onchange="toggleUnlimitedTime()" class="w-4 h-4 rounded text-indigo-600">
+                    <span>&#9854; Unlimited Time (Timer aage badhega, auto-submit nahi hoga)</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="bld-shuffle-q" class="w-4 h-4 rounded text-indigo-600">
+                    <span>Shuffle question order</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="bld-shuffle-o" class="w-4 h-4 rounded text-indigo-600">
+                    <span>Shuffle options (A / B / C / D)</span>
+                </label>
+            </div>
+
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 flex items-center justify-between text-xs sm:text-sm font-semibold text-indigo-950">
+                <span>Selected: <strong id="bld-sum-q">0</strong> Questions</span>
+                <span>Max Marks: <strong id="bld-sum-m">0</strong></span>
+                <span>Time: <strong id="bld-sum-t">60m</strong></span>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="startNewTest()" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">&#128640; Start Test</button>
+                <button onclick="navigateTo('dash')" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Cancel</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- VIEW 4: SSC CBT EXAM SCREEN -->
+    <main id="view-exam" class="hidden max-w-6xl mx-auto w-full px-3 sm:px-4 py-4 flex-1 space-y-3">
+        <div class="bg-white rounded-2xl p-3 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-bold text-xs shrink-0">SSC CBT</span>
+                <h2 id="exam-title-display" class="font-bold text-sm sm:text-base text-slate-900 truncate">Mock Test</h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-mono text-xs sm:text-sm font-bold flex items-center gap-1">
+                    <span>&#9201; Q-Time:</span>
+                    <span id="exam-q-timer">00:00</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span id="exam-timer-label" class="text-[11px] text-slate-400 font-sans">Time Left:</span>
+                    <span id="exam-main-timer" class="text-amber-400">60:00</span>
+                </div>
+                <button onclick="toggleExamPause()" id="exam-pause-btn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition">&#9208; Pause</button>
+                <button onclick="saveAndExitExam()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs transition">&#128190; Save &amp; Exit</button>
+                <button onclick="promptSubmitExam()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">Submit</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-4 items-start">
+            <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden relative">
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span id="exam-q-counter" class="font-extrabold text-sm text-slate-900">Question 1 of 10</span>
+                        <span id="exam-q-subject" class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-semibold">Topic</span>
+                    </div>
+                    <div class="font-semibold text-slate-600">Marks: <span id="exam-q-marks" class="text-emerald-700 font-bold">+2 / -0.5</span></div>
+                </div>
+
+                <div id="exam-paused-overlay" class="hidden py-20 px-6 text-center bg-slate-50/95 space-y-4">
+                    <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 text-3xl grid place-items-center mx-auto font-bold">&#9208;</div>
+                    <h3 class="text-xl font-extrabold text-slate-900">Test Paused</h3>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto">Main timer aur question stopwatch dono ruk gaye hain. Pause ka samay aapke total time taken mein nahi judega.</p>
+                    <button onclick="toggleExamPause()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">&#9654; Resume Test Now</button>
+                </div>
+
+                <div id="exam-active-body" class="p-4 sm:p-6 space-y-5">
+                    <div id="exam-q-text" class="text-base sm:text-lg font-medium text-slate-900 leading-relaxed"></div>
+                    <div id="exam-q-image-box"></div>
+                    <div id="exam-q-meta-tag"></div>
+                    <div id="exam-options-box" class="space-y-2.5"></div>
+
+                    <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="markReviewAndNext()" class="px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs sm:text-sm transition">Mark for Review &amp; Next</button>
+                            <button onclick="clearExamResponse()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition">Clear Response</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button onclick="navigateExamQuestion(-1)" id="exam-prev-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition disabled:opacity-40">&larr; Previous</button>
+                            <button onclick="saveAndNextQuestion()" class="px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md inline-flex items-center gap-2.5 transition">
+                                <span>Save &amp; Next</span>
+                                <span class="text-xl leading-none font-black">&#10140;</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3">
+                <div id="exam-palette-legend" class="grid grid-cols-2 gap-2 text-[11px] font-semibold text-slate-700 pb-3 border-b border-slate-100"></div>
+                <div class="flex gap-1.5">
+                    <input type="number" id="exam-jump-input" min="1" placeholder="Jump to Q#..." onkeydown="if(event.key==='Enter') jumpToExamInput()" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-indigo-500">
+                    <button onclick="jumpToExamInput()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Go</button>
+                </div>
+                <div id="exam-palette-grid" class="flex flex-wrap gap-1.5 max-h-72 overflow-y-auto pr-1"></div>
+                <button onclick="promptSubmitExam()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">Submit Test</button>
+            </aside>
+        </div>
+    </main>
+
+    <!-- VIEW 5: RESULT & SCORECARD -->
+    <main id="view-res" class="hidden max-w-6xl mx-auto w-full px-4 py-6 flex-1 space-y-5">
+        <div class="bg-gradient-to-r from-indigo-800 to-blue-600 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <div class="text-xs uppercase tracking-wider text-indigo-200 font-semibold">Scorecard for Shiva</div>
+                <h2 id="res-title" class="text-xl sm:text-2xl font-extrabold mt-0.5">Mock Test Result</h2>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="res-score-val" class="text-3xl sm:text-4xl font-black">0</span>
+                    <span id="res-total-val" class="text-base text-indigo-200">/ 100</span>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="reattemptCurrentTest()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm transition">&#128260; Re-attempt</button>
+                <button onclick="navigateTo('dash')" class="px-4 py-2.5 rounded-xl bg-white text-indigo-900 hover:bg-indigo-50 font-bold text-xs sm:text-sm transition">&larr; Dashboard</button>
+            </div>
+        </div>
+
+        <div id="res-summary-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200 overflow-x-auto">
+            <h3 class="font-bold text-base text-slate-900 mb-3">&#128202; Subject-wise Performance</h3>
+            <table class="w-full text-left text-xs sm:text-sm min-w-[540px]">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-500">
+                        <th class="py-2 px-2">Subject</th>
+                        <th class="py-2 px-2">Questions</th>
+                        <th class="py-2 px-2 text-emerald-700">Correct</th>
+                        <th class="py-2 px-2 text-rose-700">Wrong</th>
+                        <th class="py-2 px-2">Skipped</th>
+                        <th class="py-2 px-2">Score</th>
+                        <th class="py-2 px-2">Accuracy</th>
+                    </tr>
+                </thead>
+                <tbody id="res-subject-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+        </div>
+
+        <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-base sm:text-lg text-slate-900">&#128221; Detailed Solutions &amp; Question Time</h3>
+                <div id="res-filter-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="res-solutions-list" class="space-y-3"></div>
+        </div>
+    </main>
+
+    <script>
+        // ==================== PWA SETUP (NON-INTRUSIVE) ====================
+        function createAppIconDataUrl(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, size, size);
+            grad.addColorStop(0, '#3730a3');
+            grad.addColorStop(1, '#2563eb');
+            ctx.beginPath();
+            ctx.roundRect(0, 0, size, size, size * 0.22);
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(size * 0.5, size * 0.5, size * 0.31, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.fillStyle = '#3730a3';
+            ctx.font = `900 ${Math.round(size * 0.4)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('S', size * 0.5, size * 0.53);
+            return canvas.toDataURL('image/png');
+        }
+
+        function setupPwaAssets() {
+            try {
+                const icon192 = createAppIconDataUrl(192);
+                const icon512 = createAppIconDataUrl(512);
+                if ($('app-icon-link')) $('app-icon-link').href = icon192;
+                if ($('apple-icon-link')) $('apple-icon-link').href = icon192;
+
+                const manifest = {
+                    name: "Shiva's CBT Mock Arena",
+                    short_name: "CBT Arena",
+                    start_url: "./",
+                    scope: "./",
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: "#eef2f7",
+                    theme_color: "#3730a3",
+                    icons: [
+                        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                if ($('pwa-manifest-link')) $('pwa-manifest-link').href = URL.createObjectURL(manifestBlob);
+
+                if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+                    const swCode = `
+                        const CACHE_NAME = 'shiva-cbt-v2-cache';
+                        self.addEventListener('install', () => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('fetch', (e) => {
+                            if (e.request.method !== 'GET') return;
+                            e.respondWith(
+                                fetch(e.request).then((res) => {
+                                    const copy = res.clone();
+                                    caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
+                                    return res;
+                                }).catch(() => caches.match(e.request))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        // ==================== STATE & STORAGE ====================
+        const STORAGE_KEY = 'shiva_cbt_arena_v2';
+        let appData = { qs: [], hist: [] };
+
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                appData.qs = Array.isArray(parsed.qs) ? parsed.qs : [];
+                appData.hist = Array.isArray(parsed.hist) ? parsed.hist : [];
+            }
+        } catch (err) {
+            console.error('Failed to read localStorage:', err);
+        }
+
+        function saveAppState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (err) {
+                showToast('Storage full! Export JSON backup and clear old tests.', 'error');
+            }
+        }
+
+        const uiState = {
+            view: 'dash',
+            bankFolder: 'ALL',
+            bankQuery: '',
+            bankPage: 0,
+            activeTestId: null,
+            resultFilter: 'all',
+            timerHandle: null,
+            lastFocusedInput: null,
+            pendingImageData: ''
+        };
+
+        const $ = id => document.getElementById(id);
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+        function escHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatSeconds(sec) {
+            sec = Math.max(0, Math.floor(sec || 0));
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = $('toast-box');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900';
+            el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-opacity duration-300`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        // ==================== MATH / KATEX RENDERER ====================
+        function katexHtml(tex, displayMode = false) {
+            if (!window.katex) return null;
+            try {
+                return window.katex.renderToString(tex, {
+                    displayMode,
+                    throwOnError: false,
+                    strict: false
+                });
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function plainSegmentToLatex(seg) {
+            let t = seg.trim();
+            if (!t) return '';
+            const symMap = [
+                [/\bpi\b/gi, '\\pi'], [/θ/g, '\\theta'], [/α/g, '\\alpha'], [/β/g, '\\beta'], [/γ/g, '\\gamma'],
+                [/Δ/g, '\\Delta'], [/∩/g, '\\cap'], [/∪/g, '\\cup'], [/×/g, '\\times'], [/÷/g, '\\div'],
+                [/±/g, '\\pm'], [/≤/g, '\\le'], [/≥/g, '\\ge'], [/≠/g, '\\neq'], [/≈/g, '\\approx'],
+                [/∞/g, '\\infty'], [/°/g, '^\\circ'], [/·/g, '\\cdot'], [/∫/g, '\\int'], [/∑/g, '\\sum'],
+                [/\b(sin|cos|tan|cot|sec|cosec|csc|log|ln|lim)\b/g, '\\$1']
+            ];
+            symMap.forEach(([re, rep]) => { t = t.replace(re, rep); });
+
+            t = t.replace(/∛\s*\(([^()]+)\)/g, '\\sqrt[3]{$1}');
+            t = t.replace(/∛\s*([0-9a-zA-Z.\\]+)/g, '\\sqrt[3]{$1}');
+            t = t.replace(/\bsqrt\(([^()]+)\)/gi, '\\sqrt{$1}');
+            t = t.replace(/√\s*\(([^()]+)\)/g, '\\sqrt{$1}');
+            t = t.replace(/√\s*([0-9a-zA-Z]+(?:\^[0-9a-zA-Z{}]+)?)/g, '\\sqrt{$1}');
+
+            t = t.replace(/\^\{([^{}]+)\}/g, '^{$1}');
+            t = t.replace(/\^([\-+]?[0-9a-zA-Z]+)/g, '^{$1}');
+
+            t = t.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '\\frac{$1}{$2}');
+            t = t.replace(/(^|[\s=+\-×÷(])([0-9a-zA-Z\\]+)\/([0-9a-zA-Z\\]+)(?=[\s=+\-×÷).,;?!]|$)/g, '$1\\frac{$2}{$3}');
+            return t;
+        }
+
+        function renderMath(rawText) {
+            if (rawText == null || rawText === '') return '';
+            const src = String(rawText);
+
+            if (/\$/.test(src)) {
+                const parts = src.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+                return parts.map(tok => {
+                    if (!tok) return '';
+                    if (tok.startsWith('$$') && tok.endsWith('$$')) {
+                        const inner = tok.slice(2, -2).trim();
+                        return katexHtml(inner, true) || `<div class="font-mono text-sm">${escHtml(inner)}</div>`;
+                    }
+                    if (tok.startsWith('$') && tok.endsWith('$')) {
+                        const inner = tok.slice(1, -1).trim();
+                        return katexHtml(inner, false) || `<span class="font-mono">${escHtml(inner)}</span>`;
+                    }
+                    return escHtml(tok).replace(/\n/g, '<br>');
+                }).join('');
+            }
+
+            if (/\\(frac|sqrt|int|sum|lim|sin|cos|tan|cot|sec|cosec|begin|left|right|pi|theta)\b/.test(src)) {
+                const tex = plainSegmentToLatex(src);
+                const rendered = katexHtml(tex, false);
+                if (rendered) return rendered;
+            }
+
+            let s = escHtml(src);
+            s = s.replace(/\b(sin|cos|tan|cot|sec|cosec|csc)\b/g, '<span class="font-serif italic">$1</span>');
+            s = s.replace(/√\(([^()]+)\)/g, '<span class="math-sqrt-wrap">√<span class="math-sqrt-rad">$1</span></span>');
+            s = s.replace(/√([0-9a-zA-Zπθ]+)/g, '<span class="math-sqrt-wrap">√<span class="math-sqrt-rad">$1</span></span>');
+            s = s.replace(/\^\{([^{}]+)\}/g, '<sup class="text-[0.75em] leading-none">$1</sup>');
+            s = s.replace(/\^([\-+]?[0-9a-zA-Z]+)/g, '<sup class="text-[0.75em] leading-none">$1</sup>');
+            s = s.replace(/\(([^()<>]+)\)\s*\/\s*\(([^()<>]+)\)/g, '<span class="math-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+            s = s.replace(/(^|[\s=+\-×÷(])([0-9a-zA-Zπθ]+)\/([0-9a-zA-Zπθ]+)(?=[\s=+\-×÷).,;?!]|$)/g, '$1<span class="math-frac"><span class="num">$2</span><span class="den">$3</span></span>');
+            return s.replace(/\n/g, '<br>');
+        }
+
+        function renderQuestionImage(q) {
+            if (!q || !q.img) return '';
+            return `<div class="mt-3"><img src="${escHtml(q.img)}" alt="Question diagram" class="max-h-72 w-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs"></div>`;
+        }
+
+        function renderMetaBadge(q) {
+            const parts = [q.exam, q.year, q.date, q.shift].map(x => (x || '').trim()).filter(Boolean);
+            if (!parts.length) return '';
+            return `<div class="mt-2 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-[11px] font-semibold text-amber-900"><span>&#128204;</span><span>${escHtml(parts.join(' &middot; '))}</span></div>`;
+        }
+
+        function showModal(html, maxWidth = 'max-w-lg') {
+            $('modal-root').innerHTML = `
+                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 z-50">
+                    <div class="bg-white rounded-2xl p-5 w-full ${maxWidth} max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">${html}</div>
+                </div>`;
+        }
+        function closeModal() { $('modal-root').innerHTML = ''; }
+
+        function showConfirm(message, onOk) {
+            window._confirmAction = onOk;
+            showModal(`
+                <h3 class="text-base font-bold text-slate-900 mb-2">Confirm Action</h3>
+                <p class="text-sm text-slate-600 mb-5 leading-relaxed">${message}</p>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-semibold text-slate-700">Cancel</button>
+                    <button onclick="closeModal(); window._confirmAction()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-semibold text-white">Confirm</button>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function getFolderCounts() {
+            const map = {};
+            appData.qs.forEach(q => {
+                const f = (q.t || 'General').trim() || 'General';
+                map[f] = (map[f] || 0) + 1;
+            });
+            return map;
+        }
+
+        function navigateTo(viewName) {
+            if (uiState.view === 'exam' && viewName !== 'exam' && viewName !== 'res') {
+                const t = getActiveTest();
+                if (t && t.status === 'running') {
+                    t.status = 'paused';
+                    t.paused = true;
+                    saveAppState();
+                }
+                clearInterval(uiState.timerHandle);
+            }
+            uiState.view = viewName;
+            ['dash', 'bank', 'build', 'exam', 'res'].forEach(v => {
+                const el = $('view-' + v);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+            });
+            if (viewName === 'dash') renderDashboard();
+            if (viewName === 'bank') renderQuestionBank();
+            if (viewName === 'build') renderTestBuilder();
+            if (viewName === 'exam') renderExamScreen();
+            if (viewName === 'res') renderResultScreen();
+            window.scrollTo(0, 0);
+        }
+
+        // ==================== DASHBOARD ====================
+        function renderDashboard() {
+            const folders = getFolderCounts();
+            const folderNames = Object.keys(folders).sort();
+            $('dash-stats-line').textContent = `${appData.qs.length} Questions in ${folderNames.length} Topic Folders &bull; ${appData.hist.length} Saved Tests`.replace('&bull;', '•');
+
+            const grid = $('dash-folders-grid');
+            if (!folderNames.length) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-8 text-center border-2 border-dashed border-slate-200">
+                        <p class="text-sm font-bold text-slate-700 mb-1">Abhi koi Topic Folder nahi hai</p>
+                        <p class="text-xs text-slate-500 mb-4">Upar se CSV/Excel upload karein, text paste karein, ya naya question add karein.</p>
+                        <button onclick="openUploadModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">&#128228; Upload CSV / Excel</button>
+                    </div>`;
+            } else {
+                grid.innerHTML = folderNames.map(name => `
+                    <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 border-l-4 border-l-indigo-600 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-sm sm:text-base text-slate-900 truncate">&#128193; ${escHtml(name)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${folders[name]} Questions</div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="quickStartFolder('${encodeURIComponent(name)}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Start test</button>
+                            <button onclick="openFolderInBank('${encodeURIComponent(name)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">View</button>
+                            <button onclick="confirmDeleteFolder('${encodeURIComponent(name)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Delete</button>
+                        </div>
+                    </div>`).join('');
+            }
+
+            const histList = $('dash-history-list');
+            if (!appData.hist.length) {
+                histList.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-500">Koi test history nahi hai. Kisi folder se test start karein ya Build Test dabayein.</div>`;
+            } else {
+                const reversed = [...appData.hist].reverse();
+                histList.innerHTML = reversed.map(t => {
+                    const isDone = t.status === 'done';
+                    const badge = isDone
+                        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Completed</span>`
+                        : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">In Progress</span>`;
+                    return `
+                        <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-sm text-slate-900">${escHtml(t.title)}</span>
+                                    ${badge}
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5">
+                                    ${new Date(t.createdAt).toLocaleString()} &bull; ${t.qs.length} Qs &bull; Time Taken: ${formatSeconds(t.elapsedSec || 0)}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                ${isDone
+                                    ? `<button onclick="openTestResult('${t.id}')" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Scorecard</button>`
+                                    : `<button onclick="resumeTestSession('${t.id}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Resume</button>`
+                                }
+                                <button onclick="confirmDeleteHistory('${t.id}')" class="px-3.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Delete</button>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        function quickStartFolder(enc) { uiState.preselectFolder = decodeURIComponent(enc); navigateTo('build'); }
+        function openFolderInBank(enc) { uiState.bankFolder = decodeURIComponent(enc); uiState.bankPage = 0; navigateTo('bank'); }
+
+        function confirmDeleteFolder(enc) {
+            const name = decodeURIComponent(enc);
+            showConfirm(`Folder "<b>${escHtml(name)}</b>" aur uske sabhi questions delete karein?`, () => {
+                appData.qs = appData.qs.filter(q => (q.t || 'General') !== name);
+                if (uiState.bankFolder === name) uiState.bankFolder = 'ALL';
+                saveAppState();
+                renderDashboard();
+                if (uiState.view === 'bank') renderQuestionBank();
+                showToast(`Folder "${name}" deleted.`, 'info');
+            });
+        }
+
+        function confirmDeleteHistory(id) {
+            showConfirm('Is test record ko history se delete karein?', () => {
+                appData.hist = appData.hist.filter(t => t.id !== id);
+                saveAppState();
+                renderDashboard();
+                showToast('Test history deleted.', 'info');
+            });
+        }
+
+        // ==================== SAMPLE CSV & JSON BACKUP ====================
+        function downloadSampleCSV() {
+            const sample = [
+                'Question,OptionA,OptionB,OptionC,OptionD,Answer,Subject,Exam,Year,Date,Shift,Image',
+                '"$$\int_0^{\frac{\pi}{2}} \sin^2 x \, dx$$","$$\frac{\pi}{4}$$","$$\frac{\pi}{2}$$","$$\frac{\pi}{8}$$","$$\pi$$",A,Calculus,SSC CGL,2024,14 Sep 2024,Shift 2,',
+                '"If $\sin\theta = \frac{3}{5}$, then $\tan\theta$ is:","$\frac{3}{4}$","$\frac{4}{3}$","$\frac{3}{5}$","$\frac{5}{4}$",A,Trigonometry,SSC CHSL,2024,02 Jul 2024,Shift 1,'
+            ].join('\n');
+            const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'shiva_cbt_sample.csv';
+            a.click();
+        }
+
+        function exportBackupJSON() {
+            const payload = JSON.stringify({ exportedAt: new Date().toISOString(), qs: appData.qs, hist: appData.hist }, null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `shiva_cbt_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast('JSON backup exported!', 'success');
+        }
+
+        function openImportJSONModal() {
+            showModal(`
+                <h3 class="text-base font-bold text-slate-900 mb-2">&#128229; Import JSON Backup</h3>
+                <p class="text-xs text-slate-500 mb-3">Exported JSON file chunein ya text paste karein (current data replace hoga).</p>
+                <input type="file" accept=".json" onchange="handleJsonFilePick(this)" class="block w-full text-xs mb-2">
+                <textarea id="imp-json-area" rows="8" placeholder='{"qs":[...],"hist":[...]}' class="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-xs"></textarea>
+                <div class="flex justify-end gap-2 mt-4">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Cancel</button>
+                    <button onclick="applyImportJSON()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Import Backup</button>
+                </div>
+            `);
+        }
+
+        function handleJsonFilePick(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => { $('imp-json-area').value = reader.result; };
+            reader.readAsText(file);
+        }
+
+        function applyImportJSON() {
+            try {
+                const parsed = JSON.parse($('imp-json-area').value);
+                if (!Array.isArray(parsed.qs)) throw new Error('Invalid format');
+                appData.qs = parsed.qs;
+                appData.hist = Array.isArray(parsed.hist) ? parsed.hist : [];
+                saveAppState();
+                closeModal();
+                renderDashboard();
+                showToast(`Imported ${appData.qs.length} questions!`, 'success');
+            } catch (_) {
+                showToast('Valid JSON backup nahi hai.', 'error');
+            }
+        }
+
+        // ==================== BULK CSV / EXCEL UPLOAD ====================
+        let selectedUploadFiles = [];
+
+        function openUploadModal() {
+            selectedUploadFiles = [];
+            showModal(`
+                <h3 class="text-base font-bold text-slate-900 mb-1">&#128228; Bulk Upload CSV / Excel</h3>
+                <p class="text-xs text-slate-500 mb-3">Har file ka naam uska Topic Folder banega. Columns: Question, OptionA, OptionB, OptionC, OptionD, Answer (optional: Subject, Exam, Year, Date, Shift, Image).</p>
+                <label class="block border-2 border-dashed border-indigo-300 hover:border-indigo-500 rounded-2xl p-6 text-center cursor-pointer bg-indigo-50/40 mb-3">
+                    <div class="text-sm font-bold text-indigo-900">Click to select one or more .csv / .xlsx / .xls files</div>
+                    <div class="text-xs text-slate-500 mt-1">KaTeX ($...$ / $$...$$) aur diagram URL supported</div>
+                    <input type="file" multiple accept=".csv,.xlsx,.xls" onchange="onUploadFilesChosen(this)" class="hidden">
+                </label>
+                <div id="upl-file-list" class="text-xs text-slate-700 space-y-1 mb-3"></div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Cancel</button>
+                    <button onclick="processUploadedFiles()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Import Questions</button>
+                </div>
+            `);
+        }
+
+        function onUploadFilesChosen(input) {
+            selectedUploadFiles = selectedUploadFiles.concat([...(input.files || [])]);
+            $('upl-file-list').innerHTML = selectedUploadFiles.map(f => `<div>&bull; ${escHtml(f.name)} (${Math.ceil(f.size / 1024)} KB)</div>`).join('');
+        }
+
+        function detectDelimiter(line) {
+            const counts = { ',': 0, ';': 0, '\t': 0 };
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') inQuotes = !inQuotes;
+                else if (!inQuotes && counts[ch] !== undefined) counts[ch]++;
+            }
+            if (counts['\t'] > counts[','] && counts['\t'] >= counts[';']) return '\t';
+            if (counts[';'] > counts[',']) return ';';
+            return ',';
+        }
+
+        function parseCSVRows(text) {
+            text = text.replace(/^\uFEFF/, '');
+            const firstLine = (text.split(/\r?\n/)[0] || '');
+            const delim = detectDelimiter(firstLine);
+            const rows = [];
+            let row = [], cell = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (inQuotes) {
+                    if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                    else if (ch === '"') inQuotes = false;
+                    else cell += ch;
+                } else if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === delim) {
+                    row.push(cell); cell = '';
+                } else if (ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) {
+                    if (ch === '\r') i++;
+                    row.push(cell); rows.push(row); row = []; cell = '';
+                } else {
+                    cell += ch;
+                }
+            }
+            if (cell.length || row.length) { row.push(cell); rows.push(row); }
+            return rows.filter(r => r.some(c => String(c || '').trim() !== ''));
+        }
+
+        function mapRowsToQuestions(rows, defaultFolder) {
+            if (!rows || rows.length < 2) return null;
+            const h = rows[0].map(x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+            const qIdx = h.findIndex(x => /question|ques|^q$/.test(x));
+            const optIdx = [0, 1, 2, 3].map(n => h.findIndex(x => new RegExp(`^(option|opt)?${'abcd'[n]}$|^option${n + 1}$`).test(x)));
+            const ansIdx = h.findIndex(x => /^(ans|answer|correct)/.test(x));
+            if (qIdx < 0 || optIdx.some(i => i < 0) || ansIdx < 0) return null;
+
+            const subIdx = h.findIndex(x => /^(subject|topic|folder|chapter)/.test(x));
+            const examIdx = h.findIndex(x => /^exam/.test(x));
+            const yearIdx = h.findIndex(x => /^year/.test(x));
+            const dateIdx = h.findIndex(x => /^date/.test(x));
+            const shiftIdx = h.findIndex(x => /^shift/.test(x));
+            const imgIdx = h.findIndex(x => /^(img|image|diagram|pic|photo)/.test(x));
+
+            const out = [];
+            rows.slice(1).forEach(r => {
+                const q = String(r[qIdx] || '').trim();
+                const o = optIdx.map(i => String(r[i] || '').trim());
+                if (!q || o.some(x => !x)) return;
+                const rawA = String(r[ansIdx] || '').trim().toLowerCase();
+                let a = -1;
+                if (/^[abcd]$/.test(rawA)) a = 'abcd'.indexOf(rawA);
+                else if (/^[1-4]$/.test(rawA)) a = Number(rawA) - 1;
+                else {
+                    const m = rawA.match(/([abcd])/);
+                    if (m) a = 'abcd'.indexOf(m[1]);
+                }
+                if (a < 0) return;
+
+                out.push({
+                    id: uid(),
+                    t: (subIdx >= 0 && String(r[subIdx] || '').trim()) || defaultFolder,
+                    q,
+                    o,
+                    a,
+                    exam: examIdx >= 0 ? String(r[examIdx] || '').trim() : '',
+                    year: yearIdx >= 0 ? String(r[yearIdx] || '').trim() : '',
+                    date: dateIdx >= 0 ? String(r[dateIdx] || '').trim() : '',
+                    shift: shiftIdx >= 0 ? String(r[shiftIdx] || '').trim() : '',
+                    img: imgIdx >= 0 ? String(r[imgIdx] || '').trim() : ''
+                });
+            });
+            return out;
+        }
+
+        async function processUploadedFiles() {
+            if (!selectedUploadFiles.length) return showToast('Pehle kam se kam ek file select karein.', 'error');
+            let added = 0;
+            for (const f of selectedUploadFiles) {
+                const folder = f.name.replace(/\.[^.]+$/, '').trim() || 'General';
+                try {
+                    if (/\.csv$/i.test(f.name)) {
+                        const txt = await f.text();
+                        const qs = mapRowsToQuestions(parseCSVRows(txt), folder);
+                        if (qs) { appData.qs.push(...qs); added += qs.length; }
+                    } else {
+                        if (!window.XLSX) { showToast('Excel library load nahi hui.', 'error'); continue; }
+                        const buf = await f.arrayBuffer();
+                        const wb = XLSX.read(buf, { type: 'array' });
+                        wb.SheetNames.forEach(sn => {
+                            const sheetRows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' });
+                            const qs = mapRowsToQuestions(sheetRows, folder);
+                            if (qs) { appData.qs.push(...qs); added += qs.length; }
+                        });
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast(`Error reading ${f.name}`, 'error');
+                }
+            }
+            saveAppState();
+            closeModal();
+            renderDashboard();
+            if (uiState.view === 'bank') renderQuestionBank();
+            showToast(`Imported ${added} questions!`, added ? 'success' : 'error');
+        }
+
+        // ==================== SMART PASTE ====================
+        function openPasteModal() {
+            showModal(`
+                <h3 class="text-base font-bold text-slate-900 mb-1">&#128203; Smart Paste Questions</h3>
+                <p class="text-xs text-slate-500 mb-3">Q1. Question ... A) ... B) ... C) ... D) ... Ans: B format paste karein.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+                    <input id="pst-folder" placeholder="Topic folder (e.g. Trigonometry)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <input id="pst-exam" placeholder="Exam tag (optional, e.g. SSC CGL 2024)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                </div>
+                <textarea id="pst-area" rows="9" placeholder="Q1. Value of sin 30°?
+A) 1/2
+B) √3/2
+C) 1
+D) 0
+Ans: A" class="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-xs"></textarea>
+                <div class="flex justify-end gap-2 mt-3">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Cancel</button>
+                    <button onclick="applySmartPaste()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Import</button>
+                </div>
+            `, 'max-w-xl');
+        }
+
+        function applySmartPaste() {
+            const folder = $('pst-folder').value.trim() || 'Pasted';
+            const exam = $('pst-exam').value.trim();
+            const raw = $('pst-area').value.trim();
+            if (!raw) return showToast('Text paste karein.', 'error');
+            const blocks = raw.split(/\n(?=\s*(?:Q\.?\s*)?\d+\s*[\.\)\:\-])/i);
+            const parsed = [];
+            blocks.forEach(b => {
+                const m = b.match(/^\s*(?:Q\.?\s*)?\d*\s*[\.\)\:\-]?\s*([\s\S]*?)\s*\(?[Aa][\)\.\:\-]\s*([\s\S]*?)\s*\(?[Bb][\)\.\:\-]\s*([\s\S]*?)\s*\(?[Cc][\)\.\:\-]\s*([\s\S]*?)\s*\(?[Dd][\)\.\:\-]\s*([\s\S]*?)\s*(?:Ans|Answer)\s*[:\-]?\s*([A-Da-d1-4])/i);
+                if (m) {
+                    const v = m[6].toLowerCase();
+                    const a = /\d/.test(v) ? Number(v) - 1 : 'abcd'.indexOf(v);
+                    parsed.push({
+                        id: uid(),
+                        t: folder,
+                        q: m[1].trim(),
+                        o: [m[2].trim(), m[3].trim(), m[4].trim(), m[5].trim()],
+                        a: Math.max(0, Math.min(3, a)),
+                        exam, year: '', date: '', shift: '', img: ''
+                    });
+                }
+            });
+            if (!parsed.length) return showToast('Koi valid question block nahi mila.', 'error');
+            appData.qs.push(...parsed);
+            saveAppState();
+            closeModal();
+            renderDashboard();
+            if (uiState.view === 'bank') renderQuestionBank();
+            showToast(`Imported ${parsed.length} questions!`, 'success');
+        }
+
+        // ==================== FULL QUESTION ADD / EDIT MODAL ====================
+        document.addEventListener('focusin', e => {
+            if (e.target.matches('#modal-root input, #modal-root textarea')) uiState.lastFocusedInput = e.target;
+        });
+
+        function insertMathSym(sym) {
+            const el = uiState.lastFocusedInput || $('qf-q');
+            if (!el) return;
+            const s = el.selectionStart || 0;
+            const e = el.selectionEnd || s;
+            el.value = el.value.slice(0, s) + sym + el.value.slice(e);
+            el.focus();
+            updateQuestionLivePreview();
+        }
+
+        function openQuestionFormModal(editId = null) {
+            const item = editId
+                ? appData.qs.find(x => x.id === editId)
+                : { t: uiState.bankFolder !== 'ALL' ? uiState.bankFolder : '', q: '', o: ['', '', '', ''], a: 0, exam: '', year: '', date: '', shift: '', img: '' };
+            uiState.editingQId = editId;
+            uiState.pendingImageData = item.img || '';
+
+            const syms = ['$$', '$', '\\frac{a}{b}', '\\sqrt{x}', 'x^{2}', '\\pi', '\\theta', '\\sin', '\\cos', '\\tan', '\\int_a^b', '°'];
+            showModal(`
+                <h3 class="text-base font-bold text-slate-900 mb-2">${editId ? 'Edit Question' : 'Add New Question'}</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+                    <input id="qf-t" value="${escHtml(item.t)}" placeholder="Topic Folder (e.g. Algebra)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <select id="qf-a" onchange="updateQuestionLivePreview()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                        ${['A', 'B', 'C', 'D'].map((l, i) => `<option value="${i}" ${item.a === i ? 'selected' : ''}>Correct Answer: Option ${l}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="flex flex-wrap gap-1 mb-2">
+                    ${syms.map(sym => `<button type="button" onclick="insertMathSym('${escHtml(sym)}')" class="px-2 py-1 rounded bg-slate-100 hover:bg-indigo-100 text-[11px] font-mono font-semibold">${escHtml(sym)}</button>`).join('')}
+                </div>
+                <textarea id="qf-q" rows="3" oninput="updateQuestionLivePreview()" placeholder="Question text (supports $...$ / $$...$$ KaTeX)" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm mb-2">${escHtml(item.q)}</textarea>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+                    ${item.o.map((v, i) => `<input id="qf-o${i}" value="${escHtml(v)}" oninput="updateQuestionLivePreview()" placeholder="Option ${'ABCD'[i]}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">`).join('')}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                    <input id="qf-exam" value="${escHtml(item.exam || '')}" placeholder="Exam (SSC CGL)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs">
+                    <input id="qf-year" value="${escHtml(item.year || '')}" placeholder="Year (2024)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs">
+                    <input id="qf-date" value="${escHtml(item.date || '')}" placeholder="Date" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs">
+                    <input id="qf-shift" value="${escHtml(item.shift || '')}" placeholder="Shift" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs">
+                </div>
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <input id="qf-img" value="${escHtml(item.img || '')}" oninput="uiState.pendingImageData=this.value;updateQuestionLivePreview()" placeholder="Diagram Image URL or base64" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs">
+                    <label class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer">
+                        Upload Image
+                        <input type="file" accept="image/*" onchange="onQuestionImageFile(this)" class="hidden">
+                    </label>
+                </div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Live Preview</div>
+                <div id="qf-live-preview" class="bg-indigo-50/70 border border-indigo-100 p-3 rounded-xl text-sm mb-3"></div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Cancel</button>
+                    <button onclick="saveQuestionFromModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Question</button>
+                </div>
+            `, 'max-w-2xl');
+            updateQuestionLivePreview();
+        }
+
+        function onQuestionImageFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                uiState.pendingImageData = reader.result;
+                if ($('qf-img')) $('qf-img').value = reader.result;
+                updateQuestionLivePreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateQuestionLivePreview() {
+            const box = $('qf-live-preview');
+            if (!box) return;
+            const q = $('qf-q').value;
+            const opts = [0, 1, 2, 3].map(i => $('qf-o' + i).value);
+            const ans = Number($('qf-a').value);
+            const meta = {
+                exam: $('qf-exam').value,
+                year: $('qf-year').value,
+                date: $('qf-date').value,
+                shift: $('qf-shift').value,
+                img: $('qf-img').value || uiState.pendingImageData
+            };
+            box.innerHTML = `
+                <div class="font-medium text-slate-900">${renderMath(q || 'Question preview...')}</div>
+                ${renderQuestionImage(meta)}
+                ${renderMetaBadge(meta)}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-2 text-xs">
+                    ${opts.map((o, i) => `<div class="px-2.5 py-1.5 rounded-lg border ${i === ans ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-900' : 'bg-white border-slate-200'}"><b>${'ABCD'[i]})</b> ${renderMath(o || '...')}</div>`).join('')}
+                </div>`;
+        }
+
+        function saveQuestionFromModal() {
+            const rec = {
+                id: uiState.editingQId || uid(),
+                t: $('qf-t').value.trim() || 'General',
+                q: $('qf-q').value.trim(),
+                o: [0, 1, 2, 3].map(i => $('qf-o' + i).value.trim()),
+                a: Number($('qf-a').value),
+                exam: $('qf-exam').value.trim(),
+                year: $('qf-year').value.trim(),
+                date: $('qf-date').value.trim(),
+                shift: $('qf-shift').value.trim(),
+                img: ($('qf-img').value || uiState.pendingImageData || '').trim()
+            };
+            if (!rec.q || rec.o.some(x => !x)) return showToast('Question aur sabhi 4 options zaroori hain.', 'error');
+            if (uiState.editingQId) {
+                const idx = appData.qs.findIndex(x => x.id === uiState.editingQId);
+                if (idx >= 0) appData.qs[idx] = rec;
+            } else {
+                appData.qs.push(rec);
+            }
+            saveAppState();
+            closeModal();
+            renderDashboard();
+            if (uiState.view === 'bank') renderQuestionBank();
+            showToast('Question saved!', 'success');
+        }
+
+        // ==================== QUESTION BANK ====================
+        function renderQuestionBank() {
+            const folders = getFolderCounts();
+            const names = Object.keys(folders).sort();
+            $('bank-count-label').textContent = `${appData.qs.length} questions total`;
+            $('bank-del-folder-btn').classList.toggle('hidden', uiState.bankFolder === 'ALL');
+
+            $('bank-folder-pills').innerHTML = ['ALL', ...names].map(f => {
+                const active = uiState.bankFolder === f;
+                const label = f === 'ALL' ? `All (${appData.qs.length})` : `&#128193; ${escHtml(f)} (${folders[f]})`;
+                return `<button onclick="uiState.bankFolder='${encodeURIComponent(f).replace(/'/g, '%27')}'; uiState.bankFolder=decodeURIComponent(this.dataset.f); uiState.bankPage=0; renderQuestionBank()" data-f="${escHtml(f)}" class="px-3 py-1.5 rounded-full text-xs font-bold ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${label}</button>`;
+            }).join('');
+
+            const qy = (uiState.bankQuery || '').toLowerCase();
+            const filtered = appData.qs.filter(q => {
+                const folderMatch = uiState.bankFolder === 'ALL' || (q.t || 'General') === uiState.bankFolder;
+                if (!folderMatch) return false;
+                if (!qy) return true;
+                const hay = [q.q, ...(q.o || []), q.t, q.exam, q.year, q.date, q.shift].join(' ').toLowerCase();
+                return hay.includes(qy);
+            });
+
+            const perPage = 20;
+            const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+            uiState.bankPage = Math.min(uiState.bankPage, totalPages - 1);
+            const slice = filtered.slice(uiState.bankPage * perPage, (uiState.bankPage + 1) * perPage);
+
+            $('bank-questions-list').innerHTML = slice.length ? slice.map((q, idx) => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-xs font-bold text-indigo-700">
+                        <span>Q#${uiState.bankPage * perPage + idx + 1} &bull; ${escHtml(q.t || 'General')}</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="openQuestionFormModal('${q.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Edit</button>
+                            <button onclick="deleteSingleQuestion('${q.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700">Delete</button>
+                        </div>
+                    </div>
+                    <div class="text-sm font-medium text-slate-900">${renderMath(q.q)}</div>
+                    ${renderQuestionImage(q)}
+                    ${renderMetaBadge(q)}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs pt-1">
+                        ${(q.o || []).map((opt, oi) => `<div class="px-3 py-1.5 rounded-lg border ${oi === q.a ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-900' : 'bg-slate-50 border-slate-200'}"><b>${'ABCD'[oi]})</b> ${renderMath(opt)}</div>`).join('')}
+                    </div>
+                </div>`).join('') : `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">Koi matching question nahi mila.</div>`;
+
+            $('bank-pagination').innerHTML = totalPages > 1 ? `
+                <button onclick="uiState.bankPage=Math.max(0,uiState.bankPage-1);renderQuestionBank()" ${uiState.bankPage === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-white border text-xs font-bold disabled:opacity-40">&larr; Prev</button>
+                <span class="text-xs font-semibold text-slate-600">Page ${uiState.bankPage + 1} of ${totalPages}</span>
+                <button onclick="uiState.bankPage=Math.min(${totalPages - 1},uiState.bankPage+1);renderQuestionBank()" ${uiState.bankPage >= totalPages - 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-white border text-xs font-bold disabled:opacity-40">Next &rarr;</button>
+            ` : '';
+        }
+
+        function onBankSearch() { uiState.bankQuery = $('bank-search-input').value; uiState.bankPage = 0; renderQuestionBank(); }
+        function deleteSelectedFolder() { if (uiState.bankFolder !== 'ALL') confirmDeleteFolder(encodeURIComponent(uiState.bankFolder)); }
+        function deleteSingleQuestion(id) {
+            showConfirm('Is question ko delete karein?', () => {
+                appData.qs = appData.qs.filter(q => q.id !== id);
+                saveAppState();
+                renderQuestionBank();
+                renderDashboard();
+                showToast('Question deleted.', 'info');
+            });
+        }
+
+        // ==================== TEST BUILDER ====================
+        function renderTestBuilder() {
+            const folders = getFolderCounts();
+            const names = Object.keys(folders).sort();
+            $('bld-folder').innerHTML = `<option value="ALL">All Topic Folders (${appData.qs.length})</option>` +
+                names.map(n => `<option value="${escHtml(n)}">${escHtml(n)} (${folders[n]})</option>`).join('');
+            if (uiState.preselectFolder) {
+                $('bld-folder').value = uiState.preselectFolder;
+                uiState.preselectFolder = null;
+            }
+            updateBuilderSummary();
+        }
+
+        function selectBuilderRadio(v) {
+            const el = document.querySelector(`[name="bld-mode"][value="${v}"]`);
+            if (el) el.checked = true;
+        }
+        function toggleBuilderMode() { updateBuilderSummary(); }
+        function setFixedQuick(n) { selectBuilderRadio('fixed'); $('bld-fixed-num').value = n; updateBuilderSummary(); }
+        function setRangeQuick(a, b) { selectBuilderRadio('range'); $('bld-range-start').value = a; $('bld-range-end').value = b; updateBuilderSummary(); }
+        function toggleUnlimitedTime() { $('bld-mins').disabled = $('bld-unlimited').checked; updateBuilderSummary(); }
+
+        function getBuilderPool() {
+            const f = $('bld-folder').value;
+            const mode = (document.querySelector('[name="bld-mode"]:checked') || { value: 'all' }).value;
+            let pool = appData.qs.filter(q => f === 'ALL' || (q.t || 'General') === f);
+            if (mode === 'fixed') {
+                const n = Math.max(1, Number($('bld-fixed-num').value) || 1);
+                pool = pool.slice(0, n);
+            } else if (mode === 'range') {
+                const s = Math.max(1, Number($('bld-range-start').value) || 1);
+                const e = Math.max(s, Number($('bld-range-end').value) || pool.length);
+                pool = pool.slice(s - 1, e);
+            }
+            return pool;
+        }
+
+        function updateBuilderSummary() {
+            const p = getBuilderPool();
+            const pos = Number($('bld-pos').value) || 2;
+            $('bld-sum-q').textContent = p.length;
+            $('bld-sum-m').textContent = +(p.length * pos).toFixed(2);
+            $('bld-sum-t').textContent = $('bld-unlimited').checked ? 'Unlimited' : `${Math.min(600, Math.max(1, Number($('bld-mins').value) || 60))}m`;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startNewTest() {
+            let qs = getBuilderPool().map(q => ({ ...q, o: [...q.o] }));
+            if (!qs.length) return showToast('Selected filter mein koi question nahi hai.', 'error');
+
+            if ($('bld-shuffle-q').checked) qs = shuffleArray(qs);
+            if ($('bld-shuffle-o').checked) {
+                qs = qs.map(q => {
+                    const indexed = q.o.map((txt, idx) => ({ txt, isCorrect: idx === q.a }));
+                    const shuf = shuffleArray(indexed);
+                    return { ...q, o: shuf.map(x => x.txt), a: shuf.findIndex(x => x.isCorrect) };
+                });
+            }
+
+            const mins = Math.min(600, Math.max(1, Number($('bld-mins').value) || 60));
+            const pos = Number($('bld-pos').value) || 2;
+            const neg = Number($('bld-neg').value) || 0.5;
+            const t = {
+                id: uid(),
+                title: $('bld-title').value.trim() || 'Mock Test',
+                createdAt: Date.now(),
+                unlimited: $('bld-unlimited').checked,
+                durSec: mins * 60,
+                leftSec: mins * 60,
+                elapsedSec: 0,
+                pos,
+                neg,
+                qs,
+                sel: {},
+                mk: {},
+                vis: { 0: true },
+                qTimes: new Array(qs.length).fill(0),
+                cur: 0,
+                paused: false,
+                status: 'running'
+            };
+            appData.hist.push(t);
+            saveAppState();
+            resumeTestSession(t.id);
+        }
+
+        // ==================== EXAM ENGINE ====================
+        function getActiveTest() { return appData.hist.find(t => t.id === uiState.activeTestId); }
+
+        function resumeTestSession(id) {
+            uiState.activeTestId = id;
+            const t = getActiveTest();
+            if (!t) return;
+            if (t.status === 'done') return openTestResult(id);
+            t.status = 'running';
+            t.paused = false;
+            saveAppState();
+            navigateTo('exam');
+            startExamTicker();
+        }
+
+        function startExamTicker() {
+            clearInterval(uiState.timerHandle);
+            uiState.timerHandle = setInterval(() => {
+                const t = getActiveTest();
+                if (!t || uiState.view !== 'exam' || t.status !== 'running' || t.paused) return;
+                t.elapsedSec = (t.elapsedSec || 0) + 1;
+                t.qTimes[t.cur] = (t.qTimes[t.cur] || 0) + 1;
+                if (!t.unlimited) t.leftSec = Math.max(0, (t.leftSec || 0) - 1);
+                if ($('exam-main-timer')) $('exam-main-timer').textContent = formatSeconds(t.unlimited ? t.elapsedSec : t.leftSec);
+                if ($('exam-q-timer')) $('exam-q-timer').textContent = formatSeconds(t.qTimes[t.cur]);
+                if (t.elapsedSec % 5 === 0) saveAppState();
+                if (!t.unlimited && t.leftSec <= 0) completeExam();
+            }, 1000);
+        }
+
+        function toggleExamPause() {
+            const t = getActiveTest();
+            if (!t) return;
+            t.paused = !t.paused;
+            saveAppState();
+            renderExamScreen();
+        }
+
+        function getQuestionPalStatus(t, i) {
+            const a = t.sel[i] !== undefined;
+            const m = !!t.mk[i];
+            if (a && m) return 'answered-marked';
+            if (a) return 'answered';
+            if (m) return 'marked';
+            if (t.vis[i]) return 'not-answered';
+            return 'not-visited';
+        }
+
+        function renderExamScreen() {
+            const t = getActiveTest();
+            if (!t) return;
+            const q = t.qs[t.cur];
+
+            $('exam-title-display').textContent = t.title;
+            $('exam-timer-label').textContent = t.unlimited ? 'Elapsed:' : 'Time Left:';
+            $('exam-main-timer').textContent = formatSeconds(t.unlimited ? t.elapsedSec : t.leftSec);
+            $('exam-q-timer').textContent = formatSeconds((t.qTimes && t.qTimes[t.cur]) || 0);
+            $('exam-pause-btn').textContent = t.paused ? '\u25B6 Resume' : '\u23F8 Pause';
+
+            $('exam-paused-overlay').classList.toggle('hidden', !t.paused);
+            $('exam-active-body').classList.toggle('hidden', !!t.paused);
+
+            $('exam-q-counter').textContent = `Question ${t.cur + 1} of ${t.qs.length}`;
+            $('exam-q-subject').textContent = q.t || 'General';
+            $('exam-q-marks').textContent = `+${t.pos} / -${t.neg}`;
+            $('exam-q-text').innerHTML = renderMath(q.q);
+            $('exam-q-image-box').innerHTML = renderQuestionImage(q);
+            $('exam-q-meta-tag').innerHTML = renderMetaBadge(q);
+            $('exam-prev-btn').disabled = t.cur === 0;
+
+            $('exam-options-box').innerHTML = (q.o || []).map((opt, oi) => {
+                const selected = t.sel[t.cur] === oi;
+                return `
+                    <button onclick="selectExamOption(${oi})" class="w-full text-left p-3.5 rounded-xl border-2 transition ${selected ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-semibold' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
+                        <span class="inline-flex w-6 h-6 rounded-full ${selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-bold items-center justify-center mr-2">${'ABCD'[oi]}</span>
+                        <span>${renderMath(opt)}</span>
+                    </button>`;
+            }).join('');
+
+            const legendLabels = {
+                'answered': 'Answered',
+                'not-answered': 'Not Answered',
+                'not-visited': 'Not Visited',
+                'marked': 'Marked',
+                'answered-marked': 'Ans & Marked'
+            };
+            const counts = { 'not-visited': 0, 'not-answered': 0, 'answered': 0, 'marked': 0, 'answered-marked': 0 };
+
+            $('exam-palette-grid').innerHTML = t.qs.map((_, k) => {
+                const st = getQuestionPalStatus(t, k);
+                counts[st]++;
+                const curRing = k === t.cur ? 'ring-2 ring-slate-900 ring-offset-1' : '';
+                return `<button onclick="jumpExamQuestion(${k})" class="w-9 h-9 text-xs font-bold pal-${st} ${curRing}">${k + 1}</button>`;
+            }).join('');
+
+            $('exam-palette-legend').innerHTML = Object.entries(legendLabels).map(([k, lbl]) => `
+                <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 text-[10px] font-bold grid place-items-center pal-${k}">${counts[k]}</span>
+                    <span class="truncate">${lbl}</span>
+                </div>`).join('');
+        }
+
+        function selectExamOption(oi) { const t = getActiveTest(); if (!t) return; t.sel[t.cur] = oi; saveAppState(); renderExamScreen(); }
+        function clearExamResponse() { const t = getActiveTest(); if (!t) return; delete t.sel[t.cur]; delete t.mk[t.cur]; saveAppState(); renderExamScreen(); }
+        function saveAndNextQuestion() { const t = getActiveTest(); if (!t) return; delete t.mk[t.cur]; jumpExamQuestion(Math.min(t.qs.length - 1, t.cur + 1)); }
+        function markReviewAndNext() { const t = getActiveTest(); if (!t) return; t.mk[t.cur] = true; jumpExamQuestion(Math.min(t.qs.length - 1, t.cur + 1)); }
+        function navigateExamQuestion(d) { const t = getActiveTest(); if (!t) return; jumpExamQuestion(Math.min(t.qs.length - 1, Math.max(0, t.cur + d))); }
+        function jumpToExamInput() { const t = getActiveTest(); if (!t) return; const n = Number($('exam-jump-input').value); if (n >= 1 && n <= t.qs.length) jumpExamQuestion(n - 1); }
+        function jumpExamQuestion(k) { const t = getActiveTest(); if (!t) return; t.cur = k; t.vis[k] = true; saveAppState(); renderExamScreen(); }
+
+        function saveAndExitExam() {
+            const t = getActiveTest();
+            clearInterval(uiState.timerHandle);
+            if (t) { t.status = 'paused'; t.paused = true; saveAppState(); }
+            navigateTo('dash');
+            showToast('Progress saved!', 'success');
+        }
+
+        function promptSubmitExam() {
+            const t = getActiveTest();
+            if (!t) return;
+            const ansCount = Object.keys(t.sel || {}).length;
+            showConfirm(`Test submit karein? (${ansCount} of ${t.qs.length} answered)`, completeExam);
+        }
+
+        function completeExam() {
+            clearInterval(uiState.timerHandle);
+            const t = getActiveTest();
+            if (!t) return;
+            t.status = 'done';
+            t.paused = false;
+            saveAppState();
+            uiState.resultFilter = 'all';
+            navigateTo('res');
+        }
+
+        // ==================== RESULT & SOLUTIONS ====================
+        function openTestResult(id) { uiState.activeTestId = id; uiState.resultFilter = 'all'; navigateTo('res'); }
+
+        function reattemptCurrentTest() {
+            const t = getActiveTest();
+            if (!t) return;
+            const fresh = {
+                ...t,
+                id: uid(),
+                title: t.title + ' (Re-attempt)',
+                createdAt: Date.now(),
+                leftSec: t.durSec,
+                elapsedSec: 0,
+                sel: {},
+                mk: {},
+                vis: { 0: true },
+                qTimes: new Array(t.qs.length).fill(0),
+                cur: 0,
+                paused: false,
+                status: 'running'
+            };
+            appData.hist.push(fresh);
+            saveAppState();
+            resumeTestSession(fresh.id);
+        }
+
+        function renderResultScreen() {
+            const t = getActiveTest();
+            if (!t) return;
+            let c = 0, w = 0, u = 0;
+            const sub = {};
+            t.qs.forEach((q, k) => {
+                const subj = q.t || 'General';
+                sub[subj] = sub[subj] || { n: 0, c: 0, w: 0, u: 0 };
+                sub[subj].n++;
+                const a = t.sel[k];
+                if (a === undefined) { u++; sub[subj].u++; }
+                else if (a === q.a) { c++; sub[subj].c++; }
+                else { w++; sub[subj].w++; }
+            });
+
+            const score = +(c * t.pos - w * t.neg).toFixed(2);
+            const totalMarks = +(t.qs.length * t.pos).toFixed(2);
+            const acc = (c + w) ? Math.round((c / (c + w)) * 100) : 0;
+
+            $('res-title').textContent = t.title;
+            $('res-score-val').textContent = score;
+            $('res-total-val').textContent = `/ ${totalMarks}`;
+
+            $('res-summary-cards').innerHTML = [
+                ['Correct', c, 'text-emerald-600'],
+                ['Wrong', w, 'text-rose-600'],
+                ['Skipped', u, 'text-slate-600'],
+                ['Accuracy', acc + '%', 'text-indigo-700'],
+                ['Time Taken', formatSeconds(t.elapsedSec || 0), 'text-sky-700']
+            ].map(([l, v, cls]) => `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 text-center">
+                    <div class="text-xs text-slate-500">${l}</div>
+                    <div class="text-xl font-extrabold ${cls}">${v}</div>
+                </div>`).join('');
+
+            $('res-subject-tbody').innerHTML = Object.entries(sub).map(([s, d]) => {
+                const sScore = +(d.c * t.pos - d.w * t.neg).toFixed(2);
+                const sAcc = (d.c + d.w) ? Math.round((d.c / (d.c + d.w)) * 100) : 0;
+                return `
+                    <tr>
+                        <td class="py-2 px-2 font-bold">${escHtml(s)}</td>
+                        <td class="py-2 px-2">${d.n}</td>
+                        <td class="py-2 px-2 text-emerald-600 font-bold">${d.c}</td>
+                        <td class="py-2 px-2 text-rose-600 font-bold">${d.w}</td>
+                        <td class="py-2 px-2">${d.u}</td>
+                        <td class="py-2 px-2 font-bold">${sScore}</td>
+                        <td class="py-2 px-2">${sAcc}%</td>
+                    </tr>`;
+            }).join('');
+
+            const filters = [
+                ['all', `All (${t.qs.length})`],
+                ['correct', `Correct (${c})`],
+                ['wrong', `Wrong (${w})`],
+                ['skipped', `Skipped (${u})`]
+            ];
+            $('res-filter-pills').innerHTML = filters.map(([k, lbl]) => `
+                <button onclick="uiState.resultFilter='${k}'; renderResultScreen()" class="px-3 py-1 rounded-full text-xs font-bold ${uiState.resultFilter === k ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${lbl}</button>
+            `).join('');
+
+            const rows = t.qs.map((q, k) => ({ q, k, a: t.sel[k] })).filter(item => {
+                if (uiState.resultFilter === 'correct') return item.a === item.q.a;
+                if (uiState.resultFilter === 'wrong') return item.a !== undefined && item.a !== item.q.a;
+                if (uiState.resultFilter === 'skipped') return item.a === undefined;
+                return true;
+            });
+
+            $('res-solutions-list').innerHTML = rows.map(({ q, k, a }) => {
+                const statusBadge = a === undefined
+                    ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">Skipped</span>`
+                    : a === q.a
+                        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Correct (+${t.pos})</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">Wrong (-${t.neg})</span>`;
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+                            <span>Q${k + 1}. &bull; ${escHtml(q.t || 'General')} &bull; Time: ${formatSeconds((t.qTimes && t.qTimes[k]) || 0)}</span>
+                            ${statusBadge}
+                        </div>
+                        <div class="text-sm text-slate-900">${renderMath(q.q)}</div>
+                        ${renderQuestionImage(q)}
+                        ${renderMetaBadge(q)}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                            ${(q.o || []).map((opt, oi) => {
+                                let cls = 'bg-slate-50 border-slate-200';
+                                if (oi === q.a) cls = 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900';
+                                else if (a === oi) cls = 'bg-rose-50 border-rose-500 text-rose-900';
+                                return `<div class="px-3 py-2 rounded-xl border ${cls}"><b>${'ABCD'[oi]})</b> ${renderMath(opt)}</div>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        // ==================== INIT ====================
+        setupPwaAssets();
+        navigateTo('dash');
+    </script>
+</body>
+</html>
